@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四句醪 — null ≡ ∞ ≡ 発酵</title>
+<style>
+:root{--bg:#0b0a10;--fg:#e9e4d8;--dim:#8d8799;--line:#2a2735;--cA:#ffc864;--cN:#6fd6ff;--cB:#d28cff;--cZ:#f4f4f4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:620px;margin:0 auto;padding:12px 12px 48px}
+h1{font-size:19px;margin:6px 0 2px;letter-spacing:.05em;font-weight:600}
+.sub{font-size:12px;color:var(--dim);margin:0 0 10px;line-height:1.6}
+.stage{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line)}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:#cfc8dc;opacity:.75;pointer-events:none;text-shadow:0 0 4px #000}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0 6px;background:#1a1822}
+.bar i{display:block;height:100%;transition:width .4s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--dim)}
+.legend b{font-weight:700}
+.stats{font-size:11.5px;color:var(--dim);margin:8px 0;font-variant-numeric:tabular-nums;line-height:1.7}
+.ctl{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#12101a}
+.ctl label{display:flex;align-items:center;gap:10px;font-size:13px}
+.ctl input[type=range]{flex:1;min-height:32px;accent-color:#ffc864}
+.btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+button{min-height:44px;border:1px solid #3a3548;background:#1b1826;color:var(--fg);border-radius:10px;font-size:12.5px;font-family:inherit;padding:4px}
+button:active{background:#2b2640}
+.log{margin-top:12px;font-size:12px;line-height:1.65;color:#bdb6cc}
+.log h2,details h2{font-size:12px;color:var(--dim);font-weight:600;margin:0 0 4px;letter-spacing:.08em}
+.log div{padding:3px 0;border-bottom:1px dashed #221f2c}
+details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#100e17;font-size:12.5px;line-height:1.75;color:#cfc8dc}
+summary{cursor:pointer;color:var(--fg);padding:6px 0}
+details p{margin:6px 0}
+details table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+details td,details th{border-top:1px solid #231f2e;padding:5px 4px;vertical-align:top;text-align:left}
+details th{color:var(--dim);font-weight:600}
+code{background:#1d1a28;padding:1px 5px;border-radius:4px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>四句醪　null ≡ ∞ ≡ 発酵</h1>
+  <p class="sub">醪の中で、たった一つの種から増える微生物たち。彼らは「Aである／Aでない／両方／どちらでもない」のどれかに分類されるが、分類の基準そのものも発酵して動く。あなたは杜氏。命令はできず、温度・米・櫂だけで条件を育てる。</p>
+
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="hint">ドラッグで櫂入れ</div>
+  </div>
+
+  <div class="bar" id="bar"><i id="bA" style="background:var(--cA)"></i><i id="bN" style="background:var(--cN)"></i><i id="bB" style="background:var(--cB)"></i><i id="bZ" style="background:var(--cZ)"></i></div>
+  <div class="legend">
+    <span><b style="color:var(--cA)">●</b> A：酒をつくる</span>
+    <span><b style="color:var(--cN)">●</b> Aでない：酸をつくる</span>
+    <span><b style="color:var(--cB)">●</b> 両方</span>
+    <span><b style="color:var(--cZ)">○</b> どちらでもない：ただ泡になる</span>
+  </div>
+  <div class="stats" id="stats"></div>
+
+  <div class="ctl">
+    <label>温度 <span id="tv" style="width:44px;text-align:right"></span><input type="range" id="temp" min="0" max="100" value="45"></label>
+    <div class="btns">
+      <button id="rice">米を足す</button>
+      <button id="sound">音 OFF</button>
+      <button id="speed">×1</button>
+      <button id="pause">停止</button>
+      <button id="reset">null から</button>
+    </div>
+  </div>
+
+  <div class="log"><h2>規則の変遷（規則を生成する規則）</h2><div id="log"></div></div>
+
+  <details>
+    <summary>付属資料：これは何か／由来／再現方法</summary>
+    <h2>見方</h2>
+    <p>背景：<b style="color:#ffe0a8">黄白＝糖</b>、<b style="color:#8fa0ff">青＝エタノール</b>、<b style="color:#8dff8d">緑＝酸</b>、茶＝死骸。小さな泡の数・音の高さ・低い持続音が代謝（CO₂・酸・酒）を反映します。個体の色は、その個体が<b>実際にこれまで排出してきた物質の比率</b>から観測者（しきい値θ）が分類したものです。</p>
+    <h2>生成上の初期条件の由来</h2>
+    <p>以下は「実測」ではなく、ユーザーが述べてきた関心を<b>生成規則へ翻訳した仮定</b>です。診断や人格分類ではありません。</p>
+    <table>
+      <tr><th>由来となる関心</th><th>実装された規則</th></tr>
+      <tr><td>null ≡ ∞ ≡ 発酵</td><td>開始は1つの母株の複製のみ（null）。そこから増殖・変異し、全体が一つの醪になる。絶滅したら null から再発酵。</td></tr>
+      <tr><td>四句分別（テトラレンマ）</td><td>排出比率で A／非A／両方／どちらでもない に分類。さらに分類しきい値θ自体が世界の規則変異で動く。「揺らぎ」は直近100手で分類が変わった回数。</td></tr>
+      <tr><td>AI杜氏（条件を育てる）</td><td>個体への命令手段なし。操作できるのは温度・米・櫂のみ。</td></tr>
+      <tr><td>デジタルネイチャー／計算機自然</td><td>各個体が再帰型の小さな神経回路（8入力・6隠れ・6出力、移動・摂食・排出を決定）を持ち、人の意図と無関係に進化する。</td></tr>
+      <tr><td>微生物の代謝データで光と音を出す構想</td><td>CO₂（泡）・酸・酒・温度が画面と音（泡のポップ音の音程＝酸、持続音＝酒）を駆動。</td></tr>
+      <tr><td>中間的な合成顔の魚</td><td>近傍の個体と35%の確率で遺伝子（回路の重み）を平均して子を作る。</td></tr>
+      <tr><td>規則を生成する規則</td><td>500手ごとに、優勢な分類を不利にする方向へ毒性・税・変異率などが変異する。優勢がなければランダムに漂流する。</td></tr>
+    </table>
+    <h2>区別と制約</h2>
+    <p>・微生物学的な正確さは主張しません（発酵の比喩に基づく創作上の論理です）。神経回路は実際のコネクトームではありません。<br>・数値パラメーターはすべて生成上の仮定で、実測値ではありません。<br>・音はブラウザの制約上、「音 ON」を押した後にだけ鳴ります。</p>
+    <h2>再現方法</h2>
+    <p>この1ファイルだけで動作し、外部通信はありません。乱数シードは下に表示されます（同じシード・同じ操作なしなら同じ展開）。<br><span id="seedtxt"></span></p>
+  </details>
+</div>
+
+<script>
+//<CORE>
+function makeRng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function createWorld(seed){
+  var rnd=makeRng(seed);
+  function gauss(){var u=0;while(u===0)u=rnd();var v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*v);}
+  function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+  var G=80,N=G*G,MAX=1800,NI=8,H=6,NO=6,BM=600;
+  var O_W1=0,O_W2=O_W1+H*NI,O_B1=O_W2+H*H,O_W3=O_B1+H,O_B3=O_W3+NO*H,O_X=O_B3+NO,GL=O_X+3;
+  var YIELD=2.6;
+  var P={diffS:0.10,diffE:0.16,diffA:0.09,diffD:0.012,kD:0.004,evap:0.0012,KTE:0.55,KTA:0.55,tax:0.4,sigma:0.07,bv:0.3,inflow:0.02,thetaB:0.28,thetaN:0.5};
+  var W={G:G,N:N,MAX:MAX,P:P,T:0.45,tick:0,seed:seed,
+    S:new Float32Array(N),E:new Float32Array(N),A:new Float32Array(N),D:new Float32Array(N),tmp:new Float32Array(N),
+    px:new Float32Array(MAX),py:new Float32Array(MAX),vx:new Float32Array(MAX),vy:new Float32Array(MAX),en:new Float32Array(MAX),
+    fe:new Float32Array(MAX),fa:new Float32Array(MAX),fg:new Float32Array(MAX),
+    hid:new Float32Array(MAX*H),gen:new Float32Array(MAX*GL),alive:new Uint8Array(MAX),cls:new Uint8Array(MAX),gn:new Uint16Array(MAX),
+    hi:0,n:0,free:[],cellLast:new Int32Array(N).fill(-1),
+    bx:new Float32Array(BM),by:new Float32Array(BM),bv:new Float32Array(BM),nb:0,pops:0,
+    log:[],stats:{n:0,c:[0,0,0,0],mS:0,mE:0,mA:0,mD:0,maxGen:0},nullCycles:0,emptyTicks:0,flips:0,flipRate:0,flipAcc:0,GL:GL};
+  var S=W.S,E=W.E,A=W.A,D=W.D,tmp=W.tmp;
+  var inp=new Float32Array(NI),nh=new Float32Array(H),out=new Float32Array(NO);
+
+  function pushLog(m){W.log.push('t'+W.tick+'　'+m);if(W.log.length>40)W.log.shift();}
+  function alloc(){var s=-1;if(W.free.length)s=W.free.pop();else if(W.hi<MAX)s=W.hi++;if(s<0)return -1;W.alive[s]=1;W.n++;return s;}
+  function classify(fe,fa,fg){if(fg>P.thetaN)return 3;if(fe>P.thetaB&&fa>P.thetaB)return 2;return fe>=fa?0:1;}
+  function makeMother(){var g=new Float32Array(GL);for(var j=0;j<O_X;j++)g[j]=gauss()*0.7;g[O_B3+2]+=0.8;g[O_X]=0.3+0.08*gauss();g[O_X+1]=0.3+0.08*gauss();g[O_X+2]=clamp(0.45+0.1*gauss(),0,1);return g;}
+  function mutate(base,off,sig){for(var j=0;j<GL;j++){var v=base[off+j];if(rnd()<0.25)v+=gauss()*sig;W._g[j]=v;}
+    W._g[O_X]=clamp(W._g[O_X],0.05,1.2);W._g[O_X+1]=clamp(W._g[O_X+1],0.05,1.2);W._g[O_X+2]=clamp(W._g[O_X+2],0,1);}
+  W._g=new Float32Array(GL);
+  function seedColony(n,cx,cy){var m=makeMother();for(var k=0;k<n;k++){var s=alloc();if(s<0)break;
+    W.px[s]=clamp(cx+gauss()*3,0.5,G-0.5);W.py[s]=clamp(cy+gauss()*3,0.5,G-0.5);W.vx[s]=0;W.vy[s]=0;W.en[s]=0.6;
+    W.fe[s]=W.fa[s]=W.fg[s]=1/3;W.cls[s]=0;W.gn[s]=0;
+    mutate(m,0,0.08);W.gen.set(W._g,s*GL);for(var h=0;h<H;h++)W.hid[s*H+h]=0;}}
+  function addBlob(F,cx,cy,r,amt){var x0=Math.max(0,Math.floor(cx-2.5*r)),x1=Math.min(G-1,Math.ceil(cx+2.5*r)),y0=Math.max(0,Math.floor(cy-2.5*r)),y1=Math.min(G-1,Math.ceil(cy+2.5*r));
+    var inv=1/(2*r*r);for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){var dx=x-cx,dy=y-cy;var i=y*G+x;F[i]=Math.min(1.5,F[i]+amt*Math.exp(-(dx*dx+dy*dy)*inv));}}
+  function init(){for(var i=0;i<N;i++){S[i]=0.4+rnd()*0.2;E[i]=0;A[i]=0;D[i]=0;}
+    seedColony(12,G/2,G/2);pushLog('null：一つの母株から発酵が始まる');}
+  function kill(i,idx){W.alive[i]=0;W.free.push(i);W.n--;D[idx]=Math.min(1.5,D[idx]+0.06);}
+  function reproduce(i,idx){var s=alloc();if(s<0)return;var go=i*GL;var mate=W.cellLast[idx];var base=W.gen,off=go;
+    if(mate>=0&&mate!==i&&W.alive[mate]&&rnd()<0.35){var mo=mate*GL;for(var j=0;j<GL;j++)W._b[j]=0.5*(base[go+j]+base[mo+j]);base=W._b;off=0;}
+    mutate(base,off,P.sigma);W.gen.set(W._g,s*GL);
+    W.en[i]*=0.5;W.en[s]=W.en[i];
+    W.px[s]=clamp(W.px[i]+(rnd()-0.5)*1.6,0.5,G-0.5);W.py[s]=clamp(W.py[i]+(rnd()-0.5)*1.6,0.5,G-0.5);W.vx[s]=0;W.vy[s]=0;
+    W.fe[s]=W.fe[i];W.fa[s]=W.fa[i];W.fg[s]=W.fg[i];W.cls[s]=W.cls[i];W.gn[s]=W.gn[i]+1;
+    for(var h=0;h<H;h++)W.hid[s*H+h]=0;}
+  W._b=new Float32Array(GL);
+
+  function spawnBubble(x,y){if(W.nb>=BM)return;var b=W.nb++;W.bx[b]=x;W.by[b]=y;W.bv[b]=0.5+rnd()*0.9;}
+
+  function diffuse(F,k){for(var y=0;y<G;y++){for(var x=0;x<G;x++){var i=y*G+x,c=F[i];var l=x>0?F[i-1]:c,r=x<G-1?F[i+1]:c,u=y>0?F[i-G]:c,d=y<G-1?F[i+G]:c;tmp[i]=c+k*(l+r+u+d-4*c);}}F.set(tmp);}
+
+  function computeStats(){var c=[0,0,0,0],mg=0;for(var i=0;i<W.hi;i++){if(!W.alive[i])continue;c[W.cls[i]]++;if(W.gn[i]>mg)mg=W.gn[i];}
+    var a=0,b=0,e=0,d=0;for(var k=0;k<N;k++){a+=S[k];b+=E[k];e+=A[k];d+=D[k];}
+    W.stats={n:W.n,c:c,mS:a/N,mE:b/N,mA:e/N,mD:d/N,maxGen:mg};}
+
+  function metaRule(){computeStats();var st=W.stats,n=Math.max(1,st.n),fr=st.c.map(function(v){return v/n;});
+    var dom=-1,mx=0;for(var k=0;k<4;k++)if(fr[k]>mx){mx=fr[k];dom=k;}
+    var names=['A','Aでない','両方','どちらでもない'],msg;var pct=Math.round(mx*100);
+    if(st.n>=10&&mx>0.5){
+      if(dom===0){P.KTE=clamp(P.KTE*1.3,0.15,2.5);msg=names[0]+'が'+pct+'%で優勢 → エタノールの毒性を強める（'+P.KTE.toFixed(2)+'）';}
+      else if(dom===1){P.KTA=clamp(P.KTA*1.3,0.15,2.5);msg=names[1]+'が'+pct+'%で優勢 → 酸の毒性を強める（'+P.KTA.toFixed(2)+'）';}
+      else if(dom===2){P.sigma=clamp(P.sigma*1.4,0.02,0.25);msg=names[2]+'が'+pct+'%で優勢 → 突然変異率を上げる（'+P.sigma.toFixed(3)+'）';}
+      else{P.tax=clamp(P.tax*0.75,0.05,1);msg=names[3]+'が'+pct+'%で優勢 → 毒素生産の税を軽くする（'+P.tax.toFixed(2)+'）';}
+    }else{
+      var keys=['kD','bv','sigma','inflow','diffE','evap'],lab={kD:'死骸→糖の分解速度',bv:'泡の浮上速度',sigma:'突然変異率',inflow:'米の落下量',diffE:'エタノールの拡散',evap:'エタノールの揮発'};
+      var kk=keys[(rnd()*keys.length)|0],f=Math.exp(gauss()*0.3);
+      var lim={kD:[0.001,0.02],bv:[0.1,0.8],sigma:[0.02,0.25],inflow:[0.005,0.06],diffE:[0.05,0.24],evap:[0.0002,0.006]}[kk];
+      P[kk]=clamp(P[kk]*f,lim[0],lim[1]);
+      msg='優勢なし → 規則が漂流：'+lab[kk]+' ×'+f.toFixed(2);
+    }
+    P.KTE+=(0.55-P.KTE)*0.1;P.KTA+=(0.55-P.KTA)*0.1;
+    var ob=P.thetaB,on=P.thetaN;P.thetaB=clamp(P.thetaB+gauss()*0.02,0.15,0.42);P.thetaN=clamp(P.thetaN+gauss()*0.03,0.35,0.7);
+    msg+='／観測者θ '+ob.toFixed(2)+'→'+P.thetaB.toFixed(2)+'、'+on.toFixed(2)+'→'+P.thetaN.toFixed(2);
+    pushLog(msg);}
+
+  W.step=function(){
+    var T=W.T,t=W.tick,end=W.hi;
+    var sx=(0.5+0.38*Math.sin(t*0.0021+1.3))*G,sy=(0.5+0.38*Math.sin(t*0.0033))*G;
+    addBlob(S,sx,sy,5,P.inflow);
+    var Q=0.35+1.3*T,spd=0.4+1.2*T;
+    var px=W.px,py=W.py,vx=W.vx,vy=W.vy,en=W.en,gen=W.gen,hid=W.hid;
+    for(var i=0;i<end;i++){
+      if(!W.alive[i])continue;
+      var x=px[i],y=py[i];var cx=x|0,cy=y|0;if(cx<0)cx=0;else if(cx>=G)cx=G-1;if(cy<0)cy=0;else if(cy>=G)cy=G-1;
+      var idx=cy*G+cx;
+      var xl=cx>0?idx-1:idx,xr=cx<G-1?idx+1:idx,yu=cy>0?idx-G:idx,yd=cy<G-1?idx+G:idx;
+      var gx=(S[xr]-S[xl])*4,gy=(S[yd]-S[yu])*4;
+      inp[0]=S[idx];inp[1]=E[idx];inp[2]=A[idx];inp[3]=D[idx]*2;inp[4]=gx<-1?-1:(gx>1?1:gx);inp[5]=gy<-1?-1:(gy>1?1:gy);inp[6]=en[i];inp[7]=T;
+      var go=i*GL,ho=i*H;
+      for(var h=0;h<H;h++){var sum=gen[go+O_B1+h];var w1=go+O_W1+h*NI,w2=go+O_W2+h*H;
+        for(var k=0;k<NI;k++)sum+=gen[w1+k]*inp[k];for(var k2=0;k2<H;k2++)sum+=gen[w2+k2]*hid[ho+k2];nh[h]=Math.tanh(sum);}
+      for(var h2=0;h2<H;h2++)hid[ho+h2]=nh[h2];
+      for(var o=0;o<NO;o++){var s2=gen[go+O_B3+o],w3=go+O_W3+o*H;for(var k3=0;k3<H;k3++)s2+=gen[w3+k3]*nh[k3];out[o]=s2;}
+      var ax=Math.tanh(out[0]),ay=Math.tanh(out[1]);
+      vx[i]=vx[i]*0.75+ax*0.28+(rnd()-0.5)*0.12;vy[i]=vy[i]*0.75+ay*0.28+(rnd()-0.5)*0.12;
+      x+=vx[i]*spd;y+=vy[i]*spd;
+      if(x<0){x=-x;vx[i]=-vx[i];}else if(x>=G){x=2*G-x-0.001;vx[i]=-vx[i];}
+      if(y<0){y=-y;vy[i]=-vy[i];}else if(y>=G){y=2*G-y-0.001;vy[i]=-vy[i];}
+      x=clamp(x,0,G-0.001);y=clamp(y,0,G-0.001);px[i]=x;py[i]=y;
+      var tolE=gen[go+O_X],tolA=gen[go+O_X+1],topt=gen[go+O_X+2];
+      var dT=(T-topt)/0.3,tf=Math.exp(-dT*dT);
+      var upt=1/(1+Math.exp(-out[2]));
+      var want=upt*0.06*tf*Q,take=want<S[idx]?want:S[idx];S[idx]-=take;en[i]+=take*YIELD;
+      var waste=take*0.8;
+      var m=Math.max(out[3],out[4],out[5]),e3=Math.exp(out[3]-m),e4=Math.exp(out[4]-m),e5=Math.exp(out[5]-m),z=e3+e4+e5;
+      var fE=e3/z,fA=e4/z,fG=e5/z;
+      E[idx]+=waste*fE;A[idx]+=waste*fA;
+      if(rnd()<waste*(fG+0.25)*9)spawnBubble(x,y);
+      var cost=0.010*(0.6+Q*0.8)+0.003*(Math.abs(ax)+Math.abs(ay))*spd+0.004*(tolE+tolA)+waste*(fE+fA)*P.tax;
+      en[i]-=cost;
+      var ee=E[idx]-tolE,aa=A[idx]-tolA;
+      var hz=0.0025+(ee>0?P.KTE*ee*0.12:0)+(aa>0?P.KTA*aa*0.12:0);
+      if(en[i]<=0||rnd()<hz){kill(i,idx);continue;}
+      W.fe[i]+=(fE-W.fe[i])*0.03;W.fa[i]+=(fA-W.fa[i])*0.03;W.fg[i]+=(fG-W.fg[i])*0.03;
+      if(((i+t)&7)===0){var nc=classify(W.fe[i],W.fa[i],W.fg[i]);if(nc!==W.cls[i]){W.cls[i]=nc;W.flipAcc++;}}
+      W.cellLast[idx]=i;
+      if(en[i]>1.0&&W.n<MAX)reproduce(i,idx);
+    }
+    // fields
+    diffuse(S,P.diffS);diffuse(E,P.diffE);diffuse(A,P.diffA);diffuse(D,P.diffD);
+    var kd=P.kD*(0.3+T),ev=1-P.evap*(0.5+T);
+    for(var k4=0;k4<N;k4++){var dv=D[k4]*kd;D[k4]-=dv;S[k4]+=dv;E[k4]*=ev;A[k4]*=0.9998;
+      if(S[k4]>1.5)S[k4]=1.5;if(E[k4]>1.5)E[k4]=1.5;if(A[k4]>1.5)A[k4]=1.5;}
+    // bubbles
+    for(var b=W.nb-1;b>=0;b--){W.by[b]-=W.bv[b]*P.bv*(0.5+T);W.bx[b]+=Math.sin(t*0.07+b)*0.04;
+      if(W.by[b]<0.4){W.pops++;W.nb--;W.bx[b]=W.bx[W.nb];W.by[b]=W.by[W.nb];W.bv[b]=W.bv[W.nb];}}
+    W.tick++;
+    if(W.tick%100===0){W.flipRate=W.flipAcc;W.flipAcc=0;}
+    if(W.tick%10===0)computeStats();
+    if(W.tick%500===0)metaRule();
+    if(W.n<3){W.emptyTicks++;if(W.emptyTicks>40){W.emptyTicks=0;W.nullCycles++;
+      for(var q=0;q<N;q++){S[q]=Math.max(S[q],0.35);}
+      var kk2=(rnd()*G)|0,kk3=(rnd()*G)|0;seedColony(12,kk2*0.8+8,kk3*0.8+8);
+      pushLog('発酵が途絶えた → 新しい母株で null から再発酵（'+W.nullCycles+'回目）');}}else W.emptyTicks=0;
+  };
+  W.stir=function(cx,cy,dx,dy,r){
+    for(var i=0;i<W.hi;i++){if(!W.alive[i])continue;var ddx=W.px[i]-cx,ddy=W.py[i]-cy,d2=ddx*ddx+ddy*ddy;if(d2>r*r)continue;
+      var f=1-Math.sqrt(d2)/r;W.vx[i]+=dx*0.5*f+(rnd()-0.5)*0.9*f;W.vy[i]+=dy*0.5*f+(rnd()-0.5)*0.9*f;}
+    var x0=Math.max(1,Math.floor(cx-r)),x1=Math.min(G-2,Math.ceil(cx+r)),y0=Math.max(1,Math.floor(cy-r)),y1=Math.min(G-2,Math.ceil(cy+r));
+    var Fs=[S,E,A,D];
+    for(var q=0;q<4;q++){var F=Fs[q];for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){var i2=y*G+x,ddx2=x-cx,ddy2=y-cy;if(ddx2*ddx2+ddy2*ddy2>r*r)continue;
+      tmp[i2]=0.5*F[i2]+0.125*(F[i2-1]+F[i2+1]+F[i2-G]+F[i2+G]);}
+      for(var y2=y0;y2<=y1;y2++)for(var x2=x0;x2<=x1;x2++){var i3=y2*G+x2,a3=x2-cx,b3=y2-cy;if(a3*a3+b3*b3>r*r)continue;F[i3]=tmp[i3];}}
+  };
+  W.rice=function(){for(var k=0;k<5;k++)addBlob(S,rnd()*G,rnd()*G,7,0.7);pushLog('米を足した');};
+  init();
+  return W;
+}
+//</CORE>
+
+(function(){
+  if(typeof document==='undefined')return;
+  var $=function(id){return document.getElementById(id);};
+  var seed=(Math.random()*4294967296)>>>0;
+  var W=createWorld(seed);
+  $('seedtxt').textContent='seed = '+seed;
+  var G=W.G,N=W.N;
+  var cv=$('cv'),ctx=cv.getContext('2d');
+  var off=document.createElement('canvas');off.width=G;off.height=G;var octx=off.getContext('2d');var img=octx.createImageData(G,G);
+  var CW=1,CH=1;
+  function resize(){var r=cv.getBoundingClientRect();var dpr=Math.min(2,window.devicePixelRatio||1);CW=cv.width=Math.max(200,Math.round(r.width*dpr));CH=cv.height=Math.max(200,Math.round(r.height*dpr));}
+  window.addEventListener('resize',resize);resize();
+  var COL=['#ffc864','#6fd6ff','#d28cff','#f4f4f4'];
+  var down=false,cur=null,last=null,paused=false,mult=1;
+
+  function pos(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*G,y:(e.clientY-r.top)/r.height*G};}
+  cv.addEventListener('pointerdown',function(e){down=true;try{cv.setPointerCapture(e.pointerId);}catch(_){}last=cur=pos(e);});
+  cv.addEventListener('pointermove',function(e){if(!down)return;var p=pos(e);W.stir(p.x,p.y,p.x-last.x,p.y-last.y,9);last=cur=p;});
+  function up(){down=false;}cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+  $('temp').addEventListener('input',function(e){W.T=e.target.value/100;showT();});
+  function showT(){$('tv').textContent=Math.round(5+35*W.T)+'°C';}showT();
+  $('rice').onclick=function(){W.rice();};
+  $('pause').onclick=function(){paused=!paused;$('pause').textContent=paused?'再開':'停止';};
+  $('speed').onclick=function(){mult=mult===1?2:(mult===2?4:1);$('speed').textContent='×'+mult;};
+  $('reset').onclick=function(){seed=(Math.random()*4294967296)>>>0;var T=W.T;W=createWorld(seed);W.T=T;$('seedtxt').textContent='seed = '+seed;};
+
+  // ---- sound ----
+  var ac=null,master,oA,oB,gA,gB,fl;
+  $('sound').onclick=function(){
+    try{
+      if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0.5;fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=900;
+        oA=ac.createOscillator();oA.type='sine';gA=ac.createGain();gA.gain.value=0.04;oA.connect(gA);gA.connect(fl);
+        oB=ac.createOscillator();oB.type='triangle';gB=ac.createGain();gB.gain.value=0.0;oB.connect(gB);gB.connect(fl);
+        fl.connect(master);master.connect(ac.destination);oA.start();oB.start();window._sndOn=true;}
+      else{window._sndOn=!window._sndOn;}
+      if(ac.resume)ac.resume();
+      master.gain.value=window._sndOn?0.5:0;
+      $('sound').textContent=window._sndOn?'音 ON':'音 OFF';
+    }catch(err){$('sound').textContent='音 不可';}
+  };
+  var SC=[0,3,5,7,10];
+  function pop(){if(!ac||!window._sndOn)return;try{var st=W.stats,f0=220*Math.pow(2,Math.min(1,st.mA*3)*0.9);
+    var semi=SC[(Math.random()*5)|0]+12*((Math.random()*3)|0);var f=f0*Math.pow(2,semi/12);
+    var o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;var t=ac.currentTime;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.07,t+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+0.14);}catch(_){}}
+  function drone(){if(!ac||!window._sndOn)return;var st=W.stats,t=ac.currentTime;
+    oA.frequency.setTargetAtTime(55*Math.pow(2,Math.min(1,st.mE*2.5)*1.2),t,0.3);
+    oB.frequency.setTargetAtTime(165*Math.pow(2,Math.min(1,st.mA*3)*0.8),t,0.3);
+    gB.gain.setTargetAtTime(Math.min(0.05,st.mA*0.25),t,0.3);
+    fl.frequency.setTargetAtTime(400+W.T*1400,t,0.3);}
+
+  // ---- draw ----
+  function draw(){
+    var d=img.data,S=W.S,E=W.E,A=W.A,D=W.D;
+    for(var k=0;k<N;k++){var s=S[k],e=E[k],a=A[k],dd=D[k];
+      var r=10+s*150+dd*110+e*40+a*60,g=8+s*120+dd*70+e*70+a*170,b=18+s*60+dd*45+e*230+a*60,o=k*4;
+      d[o]=r>255?255:r;d[o+1]=g>255?255:g;d[o+2]=b>255?255:b;d[o+3]=255;}
+    octx.putImageData(img,0,0);
+    ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,CW,CH);
+    var sc=CW/G;
+    for(var c=0;c<4;c++){ctx.beginPath();
+      for(var i=0;i<W.hi;i++){if(!W.alive[i]||W.cls[i]!==c)continue;var rad=(0.45+0.5*Math.min(1,W.en[i]))*sc*0.55;
+        ctx.moveTo(W.px[i]*sc+rad,W.py[i]*sc);ctx.arc(W.px[i]*sc,W.py[i]*sc,rad,0,6.2832);}
+      if(c===3){ctx.strokeStyle=COL[3];ctx.lineWidth=Math.max(1,sc*0.14);ctx.stroke();}else{ctx.fillStyle=COL[c];ctx.fill();}}
+    ctx.beginPath();for(var b2=0;b2<W.nb;b2++){var br=sc*0.28;ctx.moveTo(W.bx[b2]*sc+br,W.by[b2]*sc);ctx.arc(W.bx[b2]*sc,W.by[b2]*sc,br,0,6.2832);}
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(1,sc*0.08);ctx.stroke();
+    if(down&&cur){ctx.beginPath();ctx.arc(cur.x*sc,cur.y*sc,9*sc,0,6.2832);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.stroke();}
+  }
+  var lastLogN=-1;
+  function hud(){
+    var st=W.stats,n=Math.max(1,st.n);
+    var ids=['bA','bN','bB','bZ'];for(var k=0;k<4;k++)$(ids[k]).style.width=(st.c[k]/n*100)+'%';
+    $('stats').textContent='t '+W.tick+'　個体 '+st.n+'　世代 '+st.maxGen+'　糖 '+st.mS.toFixed(2)+'　酒 '+st.mE.toFixed(2)+'　酸 '+st.mA.toFixed(2)+'　θ '+W.P.thetaB.toFixed(2)+'/'+W.P.thetaN.toFixed(2)+'　揺らぎ '+W.flipRate+'/100手　null回帰 '+W.nullCycles;
+    if(W.log.length!==lastLogN){var box=$('log');while(box.firstChild)box.removeChild(box.firstChild);for(var i=W.log.length-1,c=0;i>=0&&c<6;i--,c++){var dv=document.createElement('div');dv.textContent=W.log[i];box.appendChild(dv);}lastLogN=W.log.length;}
+  }
+  var frame=0;
+  function loop(){
+    if(!paused){W.pops=0;for(var m=0;m<mult;m++)W.step();var np=Math.min(3,W.pops);for(var p=0;p<np;p++)pop();drone();}
+    draw();if((frame++&7)===0)hud();
+    requestAnimationFrame(loop);
+  }
+  window.__W=function(){return W;};
+  loop();
+})();
+</script>
+</body>
+</html>
